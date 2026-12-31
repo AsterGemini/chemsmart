@@ -56,6 +56,10 @@ def run(
     create_logger(debug=debug, stream=stream)
     logger.info("Entering main program")
 
+    ctx.ensure_object(dict)  # Ensure ctx.obj is initialized as a dict
+    if ctx.invoked_subcommand == "gui":
+        return
+
     # Instantiate the jobrunner with CLI options
     jobrunner = JobRunner(
         server=server,
@@ -71,7 +75,6 @@ def run(
     logger.debug(f"Scratch value passed from CLI: {scratch}")
 
     # Store the jobrunner and other options in the context object
-    ctx.ensure_object(dict)  # Ensure ctx.obj is initialized as a dict
     ctx.obj["jobrunner"] = jobrunner
 
 

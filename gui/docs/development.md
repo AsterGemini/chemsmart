@@ -20,9 +20,7 @@ source .venv/bin/activate
 pip install -e "apps/backend[dev]"
 ```
 
-Copy `apps/backend/chemsmart_run_gui.pth` into the active environment's
-`site-packages` so `chemsmart run gui` is registered on the installed
-CHEMSMART 3.6.14 CLI.
+That install registers `chemsmart run gui` on the pinned CHEMSMART 3.6.14 CLI.
 
 The backend pin is CHEMSMART 3.6.14 from
 `git+https://github.com/xinglong-zhang/chemsmart.git@9cd07a87994112683162a1bfe50b5f067ae8cab5`.
