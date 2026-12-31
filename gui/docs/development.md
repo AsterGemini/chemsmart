@@ -24,6 +24,15 @@ The backend pin is CHEMSMART 3.6.14 from
 `git+https://github.com/xinglong-zhang/chemsmart.git@9cd07a87994112683162a1bfe50b5f067ae8cab5`.
 Do not install an unpinned `chemsmart>=3.3.4` release for this GUI.
 
+## Start the GUI
+
+From `gui/`, one command starts the FastAPI backend and opens the Electron window
+with the built local frontend:
+
+```bash
+npm start
+```
+
 ## Run FastAPI backend
 
 ```bash
@@ -38,7 +47,9 @@ npm run --workspace apps/frontend dev
 
 ## Run Electron shell (MVP note)
 
-For MVP, backend runs separately. Electron can load the dev frontend via `VITE_DEV_SERVER_URL` or frontend build output in production.
+`npm start` loads the built frontend in Electron. For frontend development, start
+the backend separately and point Electron at the Vite server with
+`VITE_DEV_SERVER_URL`.
 
 ## Verify the repository
 

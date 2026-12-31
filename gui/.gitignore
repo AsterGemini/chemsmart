@@ -47,6 +47,9 @@ web_modules/
 # TypeScript cache
 *.tsbuildinfo
 
+# Compiled Electron shell
+apps/desktop/src/*.js
+
 # Optional npm cache directory
 .npm
 

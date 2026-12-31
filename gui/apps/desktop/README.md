@@ -2,5 +2,5 @@
 
 This Electron wrapper hosts the React frontend.
 
-For MVP development, start the FastAPI backend separately and run the frontend dev server.
-Future work will allow Electron to start/manage the local backend process.
+From `gui/`, run `npm start` to start the FastAPI backend and open this Electron
+window with the built local frontend.

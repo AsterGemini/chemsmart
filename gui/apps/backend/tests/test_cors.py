@@ -12,6 +12,7 @@ client = TestClient(app)
     [
         "http://127.0.0.1:5173",
         "http://localhost:5173",
+        "null",
     ],
 )
 def test_local_frontend_origin_can_access_backend(origin: str) -> None:
