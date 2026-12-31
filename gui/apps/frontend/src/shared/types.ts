@@ -325,6 +325,30 @@ export interface OpenDocumentRequest {
 
 export type JobProgram = 'gaussian' | 'orca';
 export type JobType = 'sp' | 'opt' | 'ts';
+export type JobAction = 'run' | 'sub';
+
+export interface JobConfigResponse {
+  servers: string[];
+  gaussian_projects: string[];
+  orca_projects: string[];
+}
+
+export interface JobCommandPreviewRequest {
+  action: JobAction;
+  server: string;
+  program: JobProgram;
+  project: string;
+  filename: string;
+  charge: number;
+  multiplicity: number;
+  jobtype: JobType;
+}
+
+export interface JobCommandPreviewResponse {
+  command: string;
+  submitted: false;
+  submission_blocked_reason: string;
+}
 
 export interface JobPreviewRequest {
   document: MoleculeDocument;

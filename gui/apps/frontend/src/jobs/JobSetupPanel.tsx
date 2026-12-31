@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { previewJob } from '../api/client';
-import { downloadTextFile } from '../shared/download';
+import { getJobConfig, previewJobCommand } from '../api/client';
 import type {
-  JobPreviewResponse,
+  JobAction,
+  JobCommandPreviewResponse,
+  JobConfigResponse,
   JobProgram,
   JobType,
   MoleculeDocument,
@@ -18,31 +19,71 @@ export function JobSetupPanel({
   document,
   program,
 }: JobSetupPanelProps): JSX.Element {
-  const [method, setMethod] = useState('b3lyp');
-  const [basis, setBasis] = useState(program === 'orca' ? 'def2-SVP' : '6-31g');
+  const [action, setAction] = useState<JobAction>('run');
+  const [server, setServer] = useState('');
+  const [selectedProgram, setSelectedProgram] = useState<JobProgram>(program);
+  const [project, setProject] = useState('');
+  const [filename, setFilename] = useState(
+    document?.source?.filename ?? 'molecule.xyz',
+  );
+  const [charge, setCharge] = useState(document?.charge ?? 0);
+  const [multiplicity, setMultiplicity] = useState(document?.multiplicity ?? 1);
   const [jobtype, setJobtype] = useState<JobType>('opt');
-  const [freq, setFreq] = useState(true);
-  const [preview, setPreview] = useState<JobPreviewResponse | null>(null);
+  const [config, setConfig] = useState<JobConfigResponse | null>(null);
+  const [preview, setPreview] = useState<JobCommandPreviewResponse | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
 
-  const previewCurrentJob = async (): Promise<void> => {
-    if (!document) {
-      setError('Open a molecule before preparing a job.');
-      return;
-    }
+  useEffect(() => {
+    let cancelled = false;
+    getJobConfig()
+      .then((response) => {
+        if (cancelled) {
+          return;
+        }
+        setConfig(response);
+        setServer((current) => current || response.servers[0] || '');
+      })
+      .catch((configError: unknown) => {
+        if (!cancelled) {
+          setError(
+            configError instanceof Error
+              ? configError.message
+              : 'Could not list CHEMSMART server and project names.',
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
+  const projects =
+    selectedProgram === 'gaussian'
+      ? (config?.gaussian_projects ?? [])
+      : (config?.orca_projects ?? []);
+
+  useEffect(() => {
+    setProject((current) =>
+      projects.includes(current) ? current : (projects[0] ?? ''),
+    );
+  }, [projects]);
+
+  const previewCommand = async (): Promise<void> => {
     setIsPreviewing(true);
     setError(null);
     try {
-      const response = await previewJob({
-        document,
-        program,
-        method,
-        basis,
+      const response = await previewJobCommand({
+        action,
+        server,
+        program: selectedProgram,
+        project,
+        filename,
+        charge,
+        multiplicity,
         jobtype,
-        freq,
-        title: `${program} preview`,
       });
       setPreview(response);
     } catch (previewError) {
@@ -50,7 +91,7 @@ export function JobSetupPanel({
       setError(
         previewError instanceof Error
           ? previewError.message
-          : 'Job preview failed.',
+          : 'CLI command preview failed.',
       );
     } finally {
       setIsPreviewing(false);
@@ -59,59 +100,134 @@ export function JobSetupPanel({
 
   return (
     <section aria-labelledby="job-setup-heading" className="workbench-form">
-      <h3 id="job-setup-heading">
-        {program === 'gaussian' ? 'Gaussian' : 'ORCA'} Job Setup
-      </h3>
+      <h3 id="job-setup-heading">CHEMSMART Job Setup</h3>
       <p>
-        Prepare a CHEMSMART input preview from the current molecule. This test
-        build does not submit quantum-chemistry jobs.
+        Choose the CLI action, server, program, and project. This test build
+        previews the command only and does not submit jobs.
       </p>
       <label className="workbench-field">
-        <span className="workbench-field-label">Method</span>
-        <input
+        <span className="workbench-field-label">Action</span>
+        <select
+          aria-label="Action"
           className="workbench-input"
-          onChange={(event) => setMethod(event.currentTarget.value)}
-          value={method}
+          onChange={(event) =>
+            setAction(event.currentTarget.value as JobAction)
+          }
+          value={action}
+        >
+          <option value="run">run</option>
+          <option value="sub">sub</option>
+        </select>
+      </label>
+      <label className="workbench-field">
+        <span className="workbench-field-label">Server</span>
+        <select
+          aria-label="Server"
+          className="workbench-input"
+          disabled={!config || config.servers.length === 0}
+          onChange={(event) => setServer(event.currentTarget.value)}
+          value={server}
+        >
+          {config?.servers.length ? (
+            config.servers.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))
+          ) : (
+            <option value="">No server names found</option>
+          )}
+        </select>
+      </label>
+      <label className="workbench-field">
+        <span className="workbench-field-label">Program</span>
+        <select
+          aria-label="Program"
+          className="workbench-input"
+          onChange={(event) =>
+            setSelectedProgram(event.currentTarget.value as JobProgram)
+          }
+          value={selectedProgram}
+        >
+          <option value="gaussian">Gaussian</option>
+          <option value="orca">ORCA</option>
+        </select>
+      </label>
+      <label className="workbench-field">
+        <span className="workbench-field-label">Project</span>
+        <select
+          aria-label="Project"
+          className="workbench-input"
+          disabled={projects.length === 0}
+          onChange={(event) => setProject(event.currentTarget.value)}
+          value={project}
+        >
+          {projects.length ? (
+            projects.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))
+          ) : (
+            <option value="">No project names found</option>
+          )}
+        </select>
+      </label>
+      <label className="workbench-field">
+        <span className="workbench-field-label">Filename</span>
+        <input
+          aria-label="Filename"
+          className="workbench-input"
+          onChange={(event) => setFilename(event.currentTarget.value)}
+          value={filename}
         />
       </label>
       <label className="workbench-field">
-        <span className="workbench-field-label">Basis</span>
+        <span className="workbench-field-label">Charge</span>
         <input
+          aria-label="Charge"
           className="workbench-input"
-          onChange={(event) => setBasis(event.currentTarget.value)}
-          value={basis}
+          onChange={(event) => setCharge(Number(event.currentTarget.value))}
+          type="number"
+          value={charge}
+        />
+      </label>
+      <label className="workbench-field">
+        <span className="workbench-field-label">Multiplicity</span>
+        <input
+          aria-label="Multiplicity"
+          className="workbench-input"
+          min={1}
+          onChange={(event) =>
+            setMultiplicity(Number(event.currentTarget.value))
+          }
+          type="number"
+          value={multiplicity}
         />
       </label>
       <label className="workbench-field">
         <span className="workbench-field-label">Job type</span>
         <select
+          aria-label="Job type"
           className="workbench-input"
           onChange={(event) => setJobtype(event.currentTarget.value as JobType)}
           value={jobtype}
         >
-          <option value="sp">Single point</option>
-          <option value="opt">Optimization</option>
-          <option value="ts">Transition state</option>
+          <option value="sp">sp</option>
+          <option value="opt">opt</option>
+          <option value="ts">ts</option>
         </select>
-      </label>
-      <label className="workbench-inline-control">
-        <input
-          checked={freq}
-          onChange={(event) => setFreq(event.currentTarget.checked)}
-          type="checkbox"
-        />
-        Include frequencies
       </label>
       <div className="workbench-button-row">
         <button
           className="workbench-button"
-          disabled={!document || isPreviewing}
+          disabled={!server || !project || !filename || isPreviewing}
           onClick={() => {
-            void previewCurrentJob();
+            void previewCommand();
           }}
           type="button"
         >
-          {isPreviewing ? 'Preparing Preview...' : 'Preview Job Input'}
+          {isPreviewing ? 'Preparing Preview...' : 'Preview CLI Command'}
         </button>
         <button className="workbench-button" disabled type="button">
           Submit Job
@@ -124,28 +240,15 @@ export function JobSetupPanel({
       {preview ? (
         <>
           <p className="workbench-status-line">
-            Previewed {preview.filename}. Submission blocked.
+            Command preview only. Submission blocked.
           </p>
           <textarea
-            aria-label="Job input preview"
+            aria-label="CLI command preview"
             className="workbench-input"
             readOnly
-            rows={12}
-            value={preview.content}
+            rows={3}
+            value={preview.command}
           />
-          <button
-            className="workbench-button"
-            onClick={() => {
-              downloadTextFile(
-                preview.filename,
-                preview.content,
-                'text/plain;charset=utf-8',
-              );
-            }}
-            type="button"
-          >
-            Download Input Preview
-          </button>
         </>
       ) : null}
     </section>

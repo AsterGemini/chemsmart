@@ -16,6 +16,9 @@ import type {
   MoleculeSourceWriteResponse,
   OpenedDocument,
   OpenDocumentRequest,
+  JobCommandPreviewRequest,
+  JobCommandPreviewResponse,
+  JobConfigResponse,
   JobPreviewRequest,
   JobPreviewResponse,
   ThermochemistryPreviewRequest,
@@ -156,6 +159,19 @@ export function previewJob(
   payload: JobPreviewRequest,
 ): Promise<JobPreviewResponse> {
   return request('/api/jobs/preview', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getJobConfig(): Promise<JobConfigResponse> {
+  return request('/api/jobs/config');
+}
+
+export function previewJobCommand(
+  payload: JobCommandPreviewRequest,
+): Promise<JobCommandPreviewResponse> {
+  return request('/api/jobs/command-preview', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
