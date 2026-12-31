@@ -13,5 +13,8 @@
     "frontend:typecheck": "npm run --workspace apps/frontend typecheck",
     "frontend:build": "npm run --workspace apps/frontend build",
     "desktop:typecheck": "npm run --workspace apps/desktop typecheck"
+  },
+  "devDependencies": {
+    "@electron-internal/extract-zip": "1.0.4"
   }
 }
