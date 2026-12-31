@@ -4,7 +4,7 @@
 
 - Node.js 22.12+
 - Python 3.10
-- CHEMSMART 3.3.4 or newer
+- CHEMSMART 3.6.14 from upstream commit `9cd07a87994112683162a1bfe50b5f067ae8cab5`
 
 ## Install frontend + desktop dependencies
 
@@ -19,6 +19,10 @@ python3.10 -m venv .venv
 source .venv/bin/activate
 pip install -e "apps/backend[dev]"
 ```
+
+The backend pin is CHEMSMART 3.6.14 from
+`git+https://github.com/xinglong-zhang/chemsmart.git@9cd07a87994112683162a1bfe50b5f067ae8cab5`.
+Do not install an unpinned `chemsmart>=3.3.4` release for this GUI.
 
 ## Run FastAPI backend
 

@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "FastAPI backend for CHEMSMART GUI"
 requires-python = "~=3.10"
 dependencies = [
-  "chemsmart>=3.3.4",
+  "chemsmart @ git+https://github.com/xinglong-zhang/chemsmart.git@9cd07a87994112683162a1bfe50b5f067ae8cab5",
   "fastapi>=0.111.0",
   "uvicorn>=0.30.0",
   "pydantic>=2.7.0"
