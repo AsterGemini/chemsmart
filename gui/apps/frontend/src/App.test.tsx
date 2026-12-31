@@ -762,7 +762,7 @@ describe('App', () => {
     expect(chooseDocumentPath).toHaveBeenCalledOnce();
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://127.0.0.1:8000/api/documents/open',
+      `${window.location.origin}/api/documents/open`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ path: xTBOutputPath }),
@@ -837,7 +837,7 @@ describe('App', () => {
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://127.0.0.1:8000/api/documents/import?filename=water.xyz',
+      `${window.location.origin}/api/documents/import?filename=water.xyz`,
       expect.objectContaining({
         method: 'POST',
         body: expect.any(File),
@@ -865,7 +865,7 @@ describe('App', () => {
       .toBeDisabled();
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://127.0.0.1:8000/api/documents/import?filename=water.log',
+      `${window.location.origin}/api/documents/import?filename=water.log`,
       expect.objectContaining({
         method: 'POST',
         body: expect.any(File),
@@ -1559,7 +1559,7 @@ describe('App', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenNthCalledWith(
         2,
-        'http://127.0.0.1:8000/api/documents/import?filename=helium.xyz',
+        `${window.location.origin}/api/documents/import?filename=helium.xyz`,
         expect.objectContaining({
           method: 'POST',
           body: expect.any(File),
@@ -1614,7 +1614,7 @@ describe('App', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://127.0.0.1:8000/api/documents/import?filename=helium.xyz',
+      `${window.location.origin}/api/documents/import?filename=helium.xyz`,
       expect.objectContaining({
         method: 'POST',
         body: expect.any(File),
@@ -1662,7 +1662,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Undo Edit' })).toBeEnabled();
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -1722,7 +1722,7 @@ describe('App', () => {
     expect(useDocumentStore.getState().hasUnsavedMoleculeEdits).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -1777,7 +1777,7 @@ describe('App', () => {
     expect(useDocumentStore.getState().hasUnsavedMoleculeEdits).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -1832,7 +1832,7 @@ describe('App', () => {
     expect(useDocumentStore.getState().hasUnsavedMoleculeEdits).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -1886,7 +1886,7 @@ describe('App', () => {
     expect(useDocumentStore.getState().hasUnsavedMoleculeEdits).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -1942,7 +1942,7 @@ describe('App', () => {
     expect(useDocumentStore.getState().hasUnsavedMoleculeEdits).toBe(true);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -1999,7 +1999,7 @@ describe('App', () => {
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([]);
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2190,7 +2190,7 @@ describe('App', () => {
     ).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/ir-spectrum-preview',
+      `${window.location.origin}/api/documents/ir-spectrum-preview`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2259,7 +2259,7 @@ describe('App', () => {
     ).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/ir-spectrum-preview',
+      `${window.location.origin}/api/documents/ir-spectrum-preview`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2325,7 +2325,7 @@ describe('App', () => {
     });
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/mode-displacement',
+      `${window.location.origin}/api/documents/mode-displacement`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2412,7 +2412,7 @@ describe('App', () => {
     });
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/mode-displacement',
+      `${window.location.origin}/api/documents/mode-displacement`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2425,7 +2425,7 @@ describe('App', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       4,
-      'http://127.0.0.1:8000/api/documents/export-preview',
+      `${window.location.origin}/api/documents/export-preview`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2551,7 +2551,7 @@ describe('App', () => {
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/export-preview',
+      `${window.location.origin}/api/documents/export-preview`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2608,7 +2608,7 @@ describe('App', () => {
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/export-preview',
+      `${window.location.origin}/api/documents/export-preview`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2668,7 +2668,7 @@ describe('App', () => {
     });
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/export-preview',
+      `${window.location.origin}/api/documents/export-preview`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2724,7 +2724,7 @@ describe('App', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://127.0.0.1:8000/api/documents/source-status',
+      `${window.location.origin}/api/documents/source-status`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2734,7 +2734,7 @@ describe('App', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/source-write',
+      `${window.location.origin}/api/documents/source-write`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2786,7 +2786,7 @@ describe('App', () => {
     expect(useDocumentStore.getState().hasUnsavedMoleculeEdits).toBe(false);
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'http://127.0.0.1:8000/api/documents/source-status',
+      `${window.location.origin}/api/documents/source-status`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -2796,7 +2796,7 @@ describe('App', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       3,
-      'http://127.0.0.1:8000/api/documents/open',
+      `${window.location.origin}/api/documents/open`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ path: 'sample-data/water.xyz' }),

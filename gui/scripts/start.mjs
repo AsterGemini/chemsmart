@@ -103,48 +103,93 @@ try {
 }
 
 console.log('Backend ready at http://127.0.0.1:8000');
-console.log('Opening the Electron window...');
 
-const electronArgs = ['src/main.js'];
-if (process.platform === 'linux') {
-  electronArgs.push(
-    '--no-sandbox',
-    '--ignore-gpu-blocklist',
-    '--enable-webgl',
-    '--use-gl=angle',
-    '--use-angle=swiftshader',
-  );
-}
-
-const desktop = spawn(electron, electronArgs, {
-  cwd: path.join(guiRoot, 'apps', 'desktop'),
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    NODE_ENV: 'production',
-    BACKEND_BASE_URL: 'http://127.0.0.1:8000',
-  },
-});
-
-function shutdown() {
-  if (!desktop.killed) {
-    desktop.kill();
-  }
+function shutdownBackend() {
   if (!backend.killed) {
     backend.kill();
   }
 }
 
-desktop.on('exit', (code) => {
-  shutdown();
-  process.exit(code ?? 0);
-});
+function keepBackendForBrowser(reason) {
+  if (reason) {
+    console.error(reason);
+  }
+  console.log('http://127.0.0.1:8000');
+}
 
-process.on('SIGINT', () => {
-  shutdown();
-  process.exit(0);
-});
-process.on('SIGTERM', () => {
-  shutdown();
-  process.exit(0);
-});
+function linuxDisplayAvailable() {
+  return Boolean(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+}
+
+if (process.platform === 'linux' && !linuxDisplayAvailable()) {
+  keepBackendForBrowser(
+    'Electron could not start: missing X server or $DISPLAY.',
+  );
+} else {
+  console.log('Opening the Electron window...');
+
+  const electronArgs = ['src/main.js'];
+  if (process.platform === 'linux') {
+    electronArgs.push(
+      '--no-sandbox',
+      '--ignore-gpu-blocklist',
+      '--enable-webgl',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+    );
+  }
+
+  const desktop = spawn(electron, electronArgs, {
+    cwd: path.join(guiRoot, 'apps', 'desktop'),
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      BACKEND_BASE_URL: 'http://127.0.0.1:8000',
+    },
+  });
+
+  function shutdown() {
+    if (!desktop.killed) {
+      desktop.kill();
+    }
+    shutdownBackend();
+  }
+
+  desktop.on('error', (error) => {
+    keepBackendForBrowser(
+      `Electron failed to start: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  });
+
+  desktop.on('exit', (code, signal) => {
+    if (code && code !== 0) {
+      keepBackendForBrowser(
+        `Electron exited with code ${code}${signal ? ` (${signal})` : ''}.`,
+      );
+      return;
+    }
+    shutdown();
+    process.exit(code ?? 0);
+  });
+
+  process.on('SIGINT', () => {
+    shutdown();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    shutdown();
+    process.exit(0);
+  });
+}
+
+if (process.platform === 'linux' && !linuxDisplayAvailable()) {
+  process.on('SIGINT', () => {
+    shutdownBackend();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    shutdownBackend();
+    process.exit(0);
+  });
+}

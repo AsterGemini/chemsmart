@@ -361,7 +361,7 @@ describe('useDocumentStore', () => {
     expect(useDocumentStore.getState().moleculeEditRedoStack).toEqual([]);
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([2]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -398,7 +398,7 @@ describe('useDocumentStore', () => {
     ]);
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([2, 3]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -433,7 +433,7 @@ describe('useDocumentStore', () => {
       },
     ]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -472,7 +472,7 @@ describe('useDocumentStore', () => {
     ]);
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([1, 2]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -509,7 +509,7 @@ describe('useDocumentStore', () => {
     ]);
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([1, 2, 3]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -553,7 +553,7 @@ describe('useDocumentStore', () => {
       4,
     ]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -590,7 +590,7 @@ describe('useDocumentStore', () => {
     ]);
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -629,7 +629,7 @@ describe('useDocumentStore', () => {
     ]);
     expect(useViewerStore.getState().selectedAtomIndices).toEqual([1, 3]);
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',

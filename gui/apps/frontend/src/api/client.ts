@@ -28,7 +28,20 @@ import type {
   IteratorPreviewResponse,
 } from '../shared/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000';
+const ELECTRON_API_BASE_URL = 'http://127.0.0.1:8000';
+
+export function resolveApiBaseUrl(
+  locationLike: Pick<Location, 'protocol' | 'origin'> = window.location,
+  desktopBaseUrl: string | undefined = window.chemsmartDesktop?.backendBaseUrl,
+): string {
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  if (locationLike.protocol === 'http:' || locationLike.protocol === 'https:') {
+    return locationLike.origin;
+  }
+  return desktopBaseUrl || ELECTRON_API_BASE_URL;
+}
 
 interface ErrorResponseBody {
   detail?: unknown;
@@ -49,7 +62,7 @@ async function readErrorDetail(response: Response): Promise<string | null> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });

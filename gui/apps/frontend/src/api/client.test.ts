@@ -25,6 +25,7 @@ import {
   openDocument,
   previewBroadenedIrSpectrum,
   previewMoleculeExport,
+  resolveApiBaseUrl,
   writeMoleculeExport,
   writeMoleculeSource,
 } from './client';
@@ -416,6 +417,33 @@ describe('api client', () => {
     );
   });
 
+  it('uses the page origin for http API calls', () => {
+    expect(
+      resolveApiBaseUrl(
+        { protocol: 'http:', origin: 'http://gui.example:8000' },
+        'http://127.0.0.1:8000',
+      ),
+    ).toBe('http://gui.example:8000');
+    expect(
+      resolveApiBaseUrl(
+        { protocol: 'https:', origin: 'https://cluster.example' },
+        'http://127.0.0.1:8000',
+      ),
+    ).toBe('https://cluster.example');
+  });
+
+  it('keeps the Electron file URL on the local backend', () => {
+    expect(
+      resolveApiBaseUrl(
+        { protocol: 'file:', origin: 'null' },
+        'http://127.0.0.1:8000',
+      ),
+    ).toBe('http://127.0.0.1:8000');
+    expect(
+      resolveApiBaseUrl({ protocol: 'file:', origin: 'null' }, undefined),
+    ).toBe('http://127.0.0.1:8000');
+  });
+
   it('uploads a local document with its filename', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(WATER_DOCUMENT));
     const file = new File(['water molecule'], 'water sample.xyz', {
@@ -425,7 +453,7 @@ describe('api client', () => {
     await expect(importDocument(file)).resolves.toEqual(WATER_DOCUMENT);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/import?filename=water%20sample.xyz',
+      `${window.location.origin}/api/documents/import?filename=water%20sample.xyz`,
       {
         headers: { 'Content-Type': 'application/octet-stream' },
         method: 'POST',
@@ -442,7 +470,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -459,7 +487,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -476,7 +504,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -493,7 +521,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -510,7 +538,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -527,7 +555,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -544,7 +572,7 @@ describe('api client', () => {
     );
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/edit',
+      `${window.location.origin}/api/documents/edit`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -577,7 +605,7 @@ describe('api client', () => {
     ).resolves.toEqual(MODE_DISPLACEMENT_RESPONSE);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/mode-displacement',
+      `${window.location.origin}/api/documents/mode-displacement`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -596,7 +624,7 @@ describe('api client', () => {
     ).resolves.toEqual(BROADENED_IR_SPECTRUM_RESPONSE);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/ir-spectrum-preview',
+      `${window.location.origin}/api/documents/ir-spectrum-preview`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -613,7 +641,7 @@ describe('api client', () => {
     ).resolves.toEqual(EXPORT_PREVIEW_RESPONSE);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/export-preview',
+      `${window.location.origin}/api/documents/export-preview`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -645,7 +673,7 @@ describe('api client', () => {
     ).resolves.toEqual(EXPORT_WRITE_RESPONSE);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/export',
+      `${window.location.origin}/api/documents/export`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -677,7 +705,7 @@ describe('api client', () => {
     ).resolves.toEqual(SOURCE_WRITE_RESPONSE);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/source-write',
+      `${window.location.origin}/api/documents/source-write`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -709,7 +737,7 @@ describe('api client', () => {
     ).resolves.toEqual(SOURCE_STATUS_RESPONSE);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/source-status',
+      `${window.location.origin}/api/documents/source-status`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',

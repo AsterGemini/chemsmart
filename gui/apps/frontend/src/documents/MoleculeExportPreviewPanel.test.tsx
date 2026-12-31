@@ -242,7 +242,7 @@ describe('MoleculeExportPreviewPanel', () => {
     });
     expect(screen.getByText('water.gjf · GJF')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/documents/export-preview',
+      `${window.location.origin}/api/documents/export-preview`,
       {
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
