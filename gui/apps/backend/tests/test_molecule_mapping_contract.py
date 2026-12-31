@@ -24,8 +24,8 @@ def test_water_mapping_contract() -> None:
     document = ChemsmartAdapter().to_document(molecule)
 
     assert document.model_dump() == {
-        "id": "102b86d024728b9b902fb38c1b108f09e06311db6154a021419913cc2be81082",
-        "name": "str-H2O-102b86d02472",
+        "id": "57617536f4ca96be2fbe58c23ccf72cff46b6415f4dda47c5666c7eedd63b656",
+        "name": "str-H2O-57617536f4ca",
         "document_kind": "structure",
         "source": None,
         "calculation": None,

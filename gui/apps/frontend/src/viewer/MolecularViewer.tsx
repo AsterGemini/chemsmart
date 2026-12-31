@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
@@ -14,6 +14,12 @@ interface MolecularViewerProps {
   selectedVibrationalMode: VibrationalMode | null;
   showVibrationalModeDisplacementVectors: boolean;
 }
+
+export interface MolecularViewerHandle {
+  exportFigurePng: () => string | null;
+}
+
+const PUBLICATION_FIGURE_PIXEL_RATIO = 4;
 
 interface AtomPicker {
   pickAtom(pointer: THREE.Vector2, camera: THREE.Camera): number | null;
@@ -190,13 +196,16 @@ export function connectAtomPicking(
   };
 }
 
-export function MolecularViewer({
+export const MolecularViewer = forwardRef<
+  MolecularViewerHandle,
+  MolecularViewerProps
+>(function MolecularViewer({
   autoFrameKey,
   document,
   isVibrationalModeAnimationPlaying,
   selectedVibrationalMode,
   showVibrationalModeDisplacementVectors,
-}: MolecularViewerProps): JSX.Element {
+}: MolecularViewerProps, ref): JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<MoleculeScene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -223,7 +232,11 @@ export function MolecularViewer({
     const width = container.clientWidth || 600;
     const height = container.clientHeight || 400;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      preserveDrawingBuffer: true,
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -385,6 +398,32 @@ export function MolecularViewer({
     sceneWrapper.setModeAnimationPlaying(isVibrationalModeAnimationPlaying);
   }, [isVibrationalModeAnimationPlaying]);
 
+  useImperativeHandle(ref, () => ({
+    exportFigurePng: () => {
+      const renderer = rendererRef.current;
+      const sceneWrapper = sceneRef.current;
+      const camera = cameraRef.current;
+      const container = containerRef.current;
+      if (!renderer || !sceneWrapper || !camera || !container) {
+        return null;
+      }
+
+      const width = container.clientWidth || 600;
+      const height = container.clientHeight || 400;
+      const previousPixelRatio = renderer.getPixelRatio();
+      renderer.setPixelRatio(PUBLICATION_FIGURE_PIXEL_RATIO);
+      renderer.setSize(width, height, false);
+      renderer.setClearColor(0xffffff, 1);
+      renderer.render(sceneWrapper.getScene(), camera);
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+      renderer.setPixelRatio(previousPixelRatio);
+      renderer.setSize(width, height, false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.render(sceneWrapper.getScene(), camera);
+      return dataUrl;
+    },
+  }));
+
   return (
     <div
       aria-label="Interactive molecular viewer"
@@ -393,4 +432,4 @@ export function MolecularViewer({
       role="img"
     />
   );
-}
+});

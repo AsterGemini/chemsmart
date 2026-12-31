@@ -1,8 +1,16 @@
 import { useMemo, useState } from 'react';
 
-type TaskCatalogStatus = 'planned' | 'blocked';
+type TaskCatalogStatus = 'preview' | 'planned';
+
+export type TaskCatalogActionId =
+  | 'gaussian-calculation'
+  | 'orca-calculation'
+  | 'thermochemistry-analysis'
+  | 'assemble-database'
+  | 'iterator-workflow';
 
 interface TaskCatalogItem {
+  actionId?: TaskCatalogActionId;
   description: string;
   disabledReason: string;
   id: string;
@@ -19,6 +27,10 @@ interface TaskCatalogGroup {
   tasks: readonly TaskCatalogItem[];
 }
 
+interface TaskCatalogPanelProps {
+  onConfigureTask?: (actionId: TaskCatalogActionId) => void;
+}
+
 const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
   {
     id: 'calculation-setup',
@@ -26,26 +38,28 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
     description: 'Prepare CHEMSMART jobs for local or HPC execution.',
     tasks: [
       {
+        actionId: 'gaussian-calculation',
         id: 'gaussian-calculation',
         label: 'Gaussian Calculation',
         description:
           'Build a Gaussian job from the current molecule, charge, multiplicity, method, basis, and jobtype.',
         disabledReason:
-          'Project settings, server settings, and job writer preview are not connected yet.',
+          'Preview writes a Gaussian input. Job submission stays disabled.',
         inputs: ['Molecule', 'method', 'basis', 'jobtype', 'route_string'],
         output: 'Gaussian .com preview and run/sub job plan',
-        status: 'planned',
+        status: 'preview',
       },
       {
+        actionId: 'orca-calculation',
         id: 'orca-calculation',
         label: 'ORCA Calculation',
         description:
           'Build an ORCA job with the same project/job snapshot vocabulary used by CHEMSMART.',
         disabledReason:
-          'ORCA job settings and input preview are not connected yet.',
+          'Preview writes an ORCA input. Job submission stays disabled.',
         inputs: ['Molecule', 'method', 'basis', 'jobtype', 'charge'],
         output: 'ORCA .inp preview and run/sub job plan',
-        status: 'planned',
+        status: 'preview',
       },
       {
         id: 'batch-job-submission',
@@ -66,15 +80,16 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
     description: 'Inspect parsed results that CHEMSMART already computed.',
     tasks: [
       {
+        actionId: 'thermochemistry-analysis',
         id: 'thermochemistry-analysis',
         label: 'Thermochemistry Analysis',
         description:
           'Review thermochemistry from parsed frequency jobs without recomputing frontend chemistry.',
         disabledReason:
-          'Thermochemistry service responses are not wired into this catalog yet.',
+          'Uses CHEMSMART thermochemistry on a synthetic frequency fixture.',
         inputs: ['Frequency output', 'normal_termination', 'temperature'],
         output: 'Thermochemistry table and export preview',
-        status: 'planned',
+        status: 'preview',
       },
       {
         id: 'vibrational-results',
@@ -82,7 +97,7 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
         description:
           'Open vibrational modes, IR spectrum, and broadened spectrum views for supported results.',
         disabledReason:
-          'Result routing from the catalog is not connected yet.',
+          'Open a parsed frequency result, then use Results → Vibrations.',
         inputs: ['Parsed modes', 'IR intensities', 'frequency_cm_minus_1'],
         output: 'Mode table, animation, and spectrum panel',
         status: 'planned',
@@ -93,7 +108,7 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
         description:
           'Browse IRC paths, optimization trajectories, and trajectory properties from parsed documents.',
         disabledReason:
-          'Trajectory routing from the catalog is not connected yet.',
+          'Open a parsed trajectory, then use Results → Trajectory.',
         inputs: ['Trajectory document', 'frame_properties', 'energy_hartree'],
         output: 'Trajectory viewer and energy profile',
         status: 'planned',
@@ -106,15 +121,16 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
     description: 'Assemble, inspect, export, and restart from CHEMSMART records.',
     tasks: [
       {
+        actionId: 'assemble-database',
         id: 'assemble-database',
         label: 'Assemble Calculation Database',
         description:
           'Assemble completed calculations into CHEMSMART database records with provenance.',
         disabledReason:
-          'Database selection and assembler service integration are not connected yet.',
+          'Creates and reads a synthetic CHEMSMART database record.',
         inputs: ['Calculation folders', 'program', 'filetype'],
         output: 'Records with IDs, molecules, results, and provenance',
-        status: 'planned',
+        status: 'preview',
       },
       {
         id: 'restart-from-record',
@@ -157,15 +173,16 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
         status: 'planned',
       },
       {
+        actionId: 'iterator-workflow',
         id: 'iterator-workflow',
         label: 'Iterator Workflow',
         description:
           'Configure CHEMSMART iterator-style automation for repeated job generation.',
         disabledReason:
-          'Iterator configuration UI is not connected yet.',
+          'Generates the CHEMSMART iterator template without running jobs.',
         inputs: ['Template job', 'iterator settings', 'project'],
         output: 'Iterator run plan',
-        status: 'planned',
+        status: 'preview',
       },
       {
         id: 'batch-restart',
@@ -182,7 +199,9 @@ const TASK_CATALOG_GROUPS: readonly TaskCatalogGroup[] = [
   },
 ];
 
-export function TaskCatalogPanel(): JSX.Element {
+export function TaskCatalogPanel({
+  onConfigureTask,
+}: TaskCatalogPanelProps): JSX.Element {
   const [selectedTaskId, setSelectedTaskId] = useState(
     TASK_CATALOG_GROUPS[0].tasks[0].id,
   );
@@ -190,6 +209,7 @@ export function TaskCatalogPanel(): JSX.Element {
     () => taskCatalogItems().find((task) => task.id === selectedTaskId),
     [selectedTaskId],
   ) ?? TASK_CATALOG_GROUPS[0].tasks[0];
+  const canConfigure = Boolean(selectedTask.actionId && onConfigureTask);
 
   return (
     <section aria-labelledby="task-catalog-heading" className="workbench-task-catalog">
@@ -199,8 +219,8 @@ export function TaskCatalogPanel(): JSX.Element {
           <span className="workbench-preview-badge">Preview</span>
         </div>
         <p>
-          Explore the planned CHEMSMART workflow map. Tasks become actionable
-          as their project, server, and service adapters are connected.
+          Configure job setup, thermochemistry, database, and iterator previews.
+          Quantum-chemistry jobs are not submitted from this test build.
         </p>
       </div>
       <div className="workbench-task-catalog-groups">
@@ -246,7 +266,16 @@ export function TaskCatalogPanel(): JSX.Element {
           <dt>Status</dt>
           <dd>{formatTaskStatus(selectedTask.status)}</dd>
         </dl>
-        <button className="workbench-button" disabled type="button">
+        <button
+          className="workbench-button"
+          disabled={!canConfigure}
+          onClick={() => {
+            if (selectedTask.actionId && onConfigureTask) {
+              onConfigureTask(selectedTask.actionId);
+            }
+          }}
+          type="button"
+        >
           Configure Task
         </button>
         <p className="workbench-placeholder">{selectedTask.disabledReason}</p>
@@ -260,7 +289,7 @@ function taskCatalogItems(): readonly TaskCatalogItem[] {
 }
 
 function formatTaskStatus(status: TaskCatalogStatus): string {
-  return status === 'planned' ? 'Planned' : 'Blocked';
+  return status === 'preview' ? 'Preview' : 'Planned';
 }
 
 function formatTaskInput(input: string): string {

@@ -35,6 +35,20 @@ describe('TaskCatalogPanel', () => {
     ).toBeDisabled();
   });
 
+  it('enables Configure Task for preview workflows', () => {
+    const configured: string[] = [];
+    render(
+      <TaskCatalogPanel
+        onConfigureTask={(actionId) => {
+          configured.push(actionId);
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configure Task' }));
+    expect(configured).toEqual(['gaussian-calculation']);
+  });
+
   it('updates the selected task detail when browsing the catalog', () => {
     render(<TaskCatalogPanel />);
 

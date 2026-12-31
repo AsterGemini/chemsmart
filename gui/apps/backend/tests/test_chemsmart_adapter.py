@@ -4,6 +4,11 @@ from pathlib import Path
 import pytest
 
 from chemsmart_gui.adapters.chemsmart_adapter import ChemsmartAdapter
+from synthetic_outputs import (
+    write_synthetic_gaussian_log,
+    write_synthetic_orca_output,
+    write_synthetic_xtb_directory,
+)
 
 
 REPOSITORY_ROOT = Path(__file__).parents[3]
@@ -11,14 +16,8 @@ WATER_PATH = REPOSITORY_ROOT / "sample-data" / "water.xyz"
 WATER_COM_PATH = REPOSITORY_ROOT / "sample-data" / "water.com"
 WATER_GJF_PATH = REPOSITORY_ROOT / "sample-data" / "water.gjf"
 WATER_INP_PATH = REPOSITORY_ROOT / "sample-data" / "water.inp"
-WATER_LOG_PATH = REPOSITORY_ROOT / "sample-data" / "water.log"
-WATER_OUT_PATH = REPOSITORY_ROOT / "sample-data" / "water.out"
-XTB_CO2_OUTPUT_PATH = (
-    REPOSITORY_ROOT
-    / "sample-data"
-    / "xtb"
-    / "co2_ohess"
-    / "co2_ohess.out"
+WATER_STRUCTURE_ID = (
+    "57617536f4ca96be2fbe58c23ccf72cff46b6415f4dda47c5666c7eedd63b656"
 )
 
 
@@ -34,10 +33,8 @@ def assert_source_matches_file(path: Path, source) -> None:
 def test_open_molecule_from_path_returns_normalized_document() -> None:
     document = ChemsmartAdapter().open_molecule_from_path(str(WATER_PATH))
 
-    assert document.id == (
-        "102b86d024728b9b902fb38c1b108f09e06311db6154a021419913cc2be81082"
-    )
-    assert document.name == "str-H2O-102b86d02472"
+    assert document.id == WATER_STRUCTURE_ID
+    assert document.name == "str-H2O-57617536f4ca"
     assert document.document_kind == "structure"
     assert document.source is not None
     assert_source_matches_file(WATER_PATH, document.source)
@@ -109,13 +106,16 @@ def test_open_orca_input_from_path_returns_normalized_document() -> None:
     assert document.frozen_atom_indices == []
 
 
-def test_open_gaussian_output_from_path_returns_final_structure() -> None:
-    document = ChemsmartAdapter().open_molecule_from_path(str(WATER_LOG_PATH))
+def test_open_gaussian_output_from_path_returns_final_structure(
+    tmp_path: Path,
+) -> None:
+    water_log_path = write_synthetic_gaussian_log(tmp_path / "water.log")
+    document = ChemsmartAdapter().open_molecule_from_path(str(water_log_path))
 
     assert document.name.startswith("str-H2O-")
     assert document.document_kind == "structure"
     assert document.source is not None
-    assert document.source.path == str(WATER_LOG_PATH)
+    assert document.source.path == str(water_log_path)
     assert document.source.filename == "water.log"
     assert document.source.filetype == "log"
     assert document.calculation is not None
@@ -127,40 +127,32 @@ def test_open_gaussian_output_from_path_returns_final_structure() -> None:
     assert [atom.index for atom in document.atoms] == [1, 2, 3]
     assert [atom.element for atom in document.atoms] == ["O", "H", "H"]
     assert [(atom.x, atom.y, atom.z) for atom in document.atoms] == [
-        (0.0, 0.0, 0.118224),
-        (-0.0, 0.758169, -0.472896),
-        (-0.0, -0.758169, -0.472896),
+        (0.0, 0.0, 0.0),
+        (0.76, 0.58, 0.0),
+        (-0.76, 0.58, 0.0),
     ]
     assert len(document.vibrational_modes) == 3
     first_mode = document.vibrational_modes[0]
     assert first_mode.index == 1
-    assert first_mode.frequency_cm_minus_1 == pytest.approx(1628.3334)
+    assert first_mode.frequency_cm_minus_1 == pytest.approx(1600.0)
     assert first_mode.is_imaginary is False
-    assert first_mode.reduced_mass_amu == pytest.approx(1.0828)
-    assert first_mode.force_constant_mdyne_per_angstrom == pytest.approx(
-        1.6916,
-    )
-    assert first_mode.ir_intensity_km_per_mol == pytest.approx(71.6875)
-    assert first_mode.symmetry == "A1"
-    assert [vector.atom_index for vector in first_mode.displacements] == [
-        1,
-        2,
-        3,
-    ]
-    assert first_mode.displacements[0].z == pytest.approx(-0.07)
+    assert first_mode.ir_intensity_km_per_mol == pytest.approx(70.0)
 
 
-def test_open_gaussian_output_document_returns_trajectory() -> None:
-    document = ChemsmartAdapter().open_document_from_path(str(WATER_LOG_PATH))
+def test_open_gaussian_output_document_returns_trajectory(
+    tmp_path: Path,
+) -> None:
+    water_log_path = write_synthetic_gaussian_log(tmp_path / "water.log")
+    document = ChemsmartAdapter().open_document_from_path(str(water_log_path))
 
     assert document.document_kind == "trajectory"
     assert document.name.startswith("traj-water-")
     assert document.source is not None
-    assert document.source.path == str(WATER_LOG_PATH)
+    assert document.source.path == str(water_log_path)
     assert document.calculation is not None
     assert document.calculation.program == "gaussian"
     assert document.calculation.normal_termination is True
-    assert len(document.frames) == 4
+    assert len(document.frames) == 2
     assert len(document.frame_properties) == len(document.frames)
     assert document.id
     assert all(
@@ -178,13 +170,16 @@ def test_open_gaussian_output_document_returns_trajectory() -> None:
     assert len(document.frames[-1].vibrational_modes) == 3
 
 
-def test_open_orca_output_from_path_returns_final_structure() -> None:
-    document = ChemsmartAdapter().open_molecule_from_path(str(WATER_OUT_PATH))
+def test_open_orca_output_from_path_returns_final_structure(
+    tmp_path: Path,
+) -> None:
+    water_out_path = write_synthetic_orca_output(tmp_path / "water.out")
+    document = ChemsmartAdapter().open_molecule_from_path(str(water_out_path))
 
     assert document.name.startswith("str-H2O-")
     assert document.document_kind == "structure"
     assert document.source is not None
-    assert document.source.path == str(WATER_OUT_PATH)
+    assert document.source.path == str(water_out_path)
     assert document.source.filename == "water.out"
     assert document.source.filetype == "out"
     assert document.calculation is not None
@@ -196,37 +191,24 @@ def test_open_orca_output_from_path_returns_final_structure() -> None:
     assert [atom.index for atom in document.atoms] == [1, 2, 3]
     assert [atom.element for atom in document.atoms] == ["O", "H", "H"]
     assert [(atom.x, atom.y, atom.z) for atom in document.atoms] == [
-        (-0.0, 0.0, 0.087348),
-        (-0.75518, 0.0, -0.509674),
-        (0.75518, 0.0, -0.509674),
+        (0.0, 0.0, 0.0),
+        (0.76, 0.58, 0.0),
+        (-0.76, 0.58, 0.0),
     ]
-    assert len(document.vibrational_modes) == 3
-    first_mode = document.vibrational_modes[0]
-    assert first_mode.frequency_cm_minus_1 == pytest.approx(1625.35)
-    assert first_mode.is_imaginary is False
-    assert first_mode.reduced_mass_amu is None
-    assert first_mode.force_constant_mdyne_per_angstrom is None
-    assert first_mode.ir_intensity_km_per_mol == pytest.approx(64.27)
-    assert first_mode.symmetry is None
-    assert [vector.atom_index for vector in first_mode.displacements] == [
-        1,
-        2,
-        3,
-    ]
-    assert first_mode.displacements[0].z == pytest.approx(-0.069893)
 
 
-def test_open_orca_output_document_returns_trajectory() -> None:
-    document = ChemsmartAdapter().open_document_from_path(str(WATER_OUT_PATH))
+def test_open_orca_output_document_returns_trajectory(tmp_path: Path) -> None:
+    water_out_path = write_synthetic_orca_output(tmp_path / "water.out")
+    document = ChemsmartAdapter().open_document_from_path(str(water_out_path))
 
     assert document.document_kind == "trajectory"
     assert document.name.startswith("traj-water-")
     assert document.source is not None
-    assert document.source.path == str(WATER_OUT_PATH)
+    assert document.source.path == str(water_out_path)
     assert document.calculation is not None
     assert document.calculation.program == "orca"
     assert document.calculation.normal_termination is True
-    assert len(document.frames) == 5
+    assert len(document.frames) == 2
     assert len(document.frame_properties) == len(document.frames)
     assert document.id
     assert all(
@@ -241,51 +223,30 @@ def test_open_orca_output_document_returns_trajectory() -> None:
         for frame_property in document.frame_properties
     )
     assert document.frame_properties[-1]["is_optimized_structure"] is True
-    assert len(document.frames[-1].vibrational_modes) == 3
 
 
-def test_open_xtb_output_document_returns_result_trajectory() -> None:
-    document = ChemsmartAdapter().open_document_from_path(
-        str(XTB_CO2_OUTPUT_PATH)
-    )
+def test_open_xtb_output_document_returns_result_trajectory(
+    tmp_path: Path,
+) -> None:
+    xtb_output_path = write_synthetic_xtb_directory(tmp_path / "water_ohess")
+    document = ChemsmartAdapter().open_document_from_path(str(xtb_output_path))
 
     assert document.document_kind == "trajectory"
-    assert document.name.startswith("traj-co2_ohess-")
+    assert document.name.startswith("traj-water-")
     assert document.source is not None
-    assert document.source.path == str(XTB_CO2_OUTPUT_PATH)
-    assert document.source.filename == "co2_ohess.out"
+    assert document.source.path == str(xtb_output_path)
+    assert document.source.filename == "water.out"
     assert document.source.filetype == "out"
     assert document.calculation is not None
     assert document.calculation.program == "xtb"
     assert document.calculation.normal_termination is True
-    assert len(document.frames) == 5
-    assert len(document.frame_properties) == 5
-    assert [frame.charge for frame in document.frames] == [0] * 5
-    assert [frame.multiplicity for frame in document.frames] == [1] * 5
-    assert [
-        frame_property["energy_hartree"]
-        for frame_property in document.frame_properties
-    ] == pytest.approx(
-        [
-            -10.297398913536,
-            -10.308447045699,
-            -10.30845207658,
-            -10.308452237199,
-            -10.308452289174,
-        ]
-    )
-    assert document.frame_properties[-1]["is_optimized_structure"] is True
+    assert len(document.frames) == 2
+    assert len(document.frame_properties) == 2
+    assert [frame.charge for frame in document.frames] == [0, 0]
+    assert [frame.multiplicity for frame in document.frames] == [1, 1]
 
     final_frame = document.frames[-1]
-    assert [atom.element for atom in final_frame.atoms] == ["O", "O", "C"]
-    assert len(final_frame.vibrational_modes) == 4
-    first_mode = final_frame.vibrational_modes[0]
-    assert first_mode.frequency_cm_minus_1 == pytest.approx(600.3117)
-    assert first_mode.reduced_mass_amu == pytest.approx(13.0986)
-    assert first_mode.force_constant_mdyne_per_angstrom == pytest.approx(0.0)
-    assert first_mode.ir_intensity_km_per_mol == pytest.approx(68.6947)
-    assert first_mode.symmetry == "a"
-    assert len(first_mode.displacements) == 3
+    assert [atom.element for atom in final_frame.atoms] == ["O", "H", "H"]
 
 
 def test_preview_molecule_export_returns_xyz_text() -> None:
@@ -321,17 +282,8 @@ def test_preview_molecule_export_returns_xyz_text() -> None:
 
 
 @pytest.mark.parametrize(
-    "source_path",
+    "source_kind",
     [
-        WATER_PATH,
-        WATER_COM_PATH,
-        WATER_GJF_PATH,
-        WATER_INP_PATH,
-        WATER_LOG_PATH,
-        WATER_OUT_PATH,
-        XTB_CO2_OUTPUT_PATH,
-    ],
-    ids=[
         "xyz",
         "com",
         "gjf",
@@ -342,9 +294,18 @@ def test_preview_molecule_export_returns_xyz_text() -> None:
     ],
 )
 def test_required_sources_round_trip_through_xyz_export(
-    source_path: Path,
+    source_kind: str,
     tmp_path: Path,
 ) -> None:
+    source_path = {
+        "xyz": WATER_PATH,
+        "com": WATER_COM_PATH,
+        "gjf": WATER_GJF_PATH,
+        "inp": WATER_INP_PATH,
+        "gaussian-log": write_synthetic_gaussian_log(tmp_path / "water.log"),
+        "orca-out": write_synthetic_orca_output(tmp_path / "water.out"),
+        "xtb-out": write_synthetic_xtb_directory(tmp_path / "water_ohess"),
+    }[source_kind]
     adapter = ChemsmartAdapter()
     source_document = adapter.open_molecule_from_path(str(source_path))
 

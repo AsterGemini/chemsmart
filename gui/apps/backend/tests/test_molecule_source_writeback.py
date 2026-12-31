@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from chemsmart_gui.adapters.chemsmart_adapter import ChemsmartAdapter
 from chemsmart_gui.domain.document import DocumentSource, MoleculeDocument
 from chemsmart_gui.main import app
+from synthetic_outputs import write_synthetic_gaussian_log
 
 
 client = TestClient(app)
@@ -14,7 +15,6 @@ WATER_XYZ_PATH = REPOSITORY_ROOT / "sample-data" / "water.xyz"
 WATER_COM_PATH = REPOSITORY_ROOT / "sample-data" / "water.com"
 WATER_GJF_PATH = REPOSITORY_ROOT / "sample-data" / "water.gjf"
 WATER_INP_PATH = REPOSITORY_ROOT / "sample-data" / "water.inp"
-WATER_LOG_PATH = REPOSITORY_ROOT / "sample-data" / "water.log"
 
 
 def assert_response_source_matches_file(
@@ -301,9 +301,8 @@ def test_write_molecule_source_rejects_stale_source(
 def test_write_molecule_source_rejects_output_source(
     tmp_path: Path,
 ) -> None:
-    source_path = tmp_path / "water.log"
-    original_content = WATER_LOG_PATH.read_text(encoding="utf-8")
-    source_path.write_text(original_content, encoding="utf-8")
+    source_path = write_synthetic_gaussian_log(tmp_path / "water.log")
+    original_content = source_path.read_text(encoding="utf-8")
     document = ChemsmartAdapter().open_molecule_from_path(str(source_path))
 
     response = client.post(

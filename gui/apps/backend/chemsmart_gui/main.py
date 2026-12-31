@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from chemsmart_gui.api.documents import router as documents_router
 from chemsmart_gui.api.health import router as health_router
+from chemsmart_gui.api.jobs import router as jobs_router
+from chemsmart_gui.api.modules import router as modules_router
 
 app = FastAPI(title="CHEMSMART GUI Backend", version="0.1.0")
 app.add_middleware(
@@ -16,3 +18,5 @@ app.add_middleware(
 )
 app.include_router(health_router)
 app.include_router(documents_router)
+app.include_router(jobs_router)
+app.include_router(modules_router)

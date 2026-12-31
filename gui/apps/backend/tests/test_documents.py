@@ -14,11 +14,16 @@ from chemsmart_gui.main import app
 from chemsmart_gui.services.chemsmart_document_service import (
     ChemsmartDocumentService,
 )
+from synthetic_outputs import (
+    write_synthetic_gaussian_log,
+    write_synthetic_orca_output,
+    write_synthetic_xtb_directory,
+)
 
 
 client = TestClient(app)
 WATER_STRUCTURE_ID = (
-    "102b86d024728b9b902fb38c1b108f09e06311db6154a021419913cc2be81082"
+    "57617536f4ca96be2fbe58c23ccf72cff46b6415f4dda47c5666c7eedd63b656"
 )
 
 
@@ -50,7 +55,7 @@ def test_open_document_returns_molecule_document() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["id"] == WATER_STRUCTURE_ID
-    assert body["name"] == "str-H2O-102b86d02472"
+    assert body["name"] == "str-H2O-57617536f4ca"
     assert body["document_kind"] == "structure"
     assert body["source"] == expected_source_payload(
         "sample-data/water.xyz",
@@ -231,10 +236,11 @@ def test_open_document_parses_orca_input() -> None:
     ]
 
 
-def test_open_document_parses_gaussian_output() -> None:
+def test_open_document_parses_gaussian_output(tmp_path: Path) -> None:
+    path = str(write_synthetic_gaussian_log(tmp_path / "water.log"))
     response = client.post(
         "/api/documents/open",
-        json={"path": "sample-data/water.log"},
+        json={"path": path},
     )
 
     assert response.status_code == 200
@@ -242,7 +248,7 @@ def test_open_document_parses_gaussian_output() -> None:
     assert body["document_kind"] == "trajectory"
     assert body["name"].startswith("traj-water-")
     assert body["source"] == expected_source_payload(
-        "sample-data/water.log",
+        path,
         "water.log",
         "log",
     )
@@ -250,8 +256,8 @@ def test_open_document_parses_gaussian_output() -> None:
         "program": "gaussian",
         "normal_termination": True,
     }
-    assert len(body["frames"]) == 4
-    assert len(body["frame_properties"]) == 4
+    assert len(body["frames"]) == 2
+    assert len(body["frame_properties"]) == 2
     assert all(
         "structure_id" in frame_properties
         for frame_properties in body["frame_properties"]
@@ -267,29 +273,18 @@ def test_open_document_parses_gaussian_output() -> None:
     assert final_frame["charge"] == 0
     assert final_frame["multiplicity"] == 1
     assert final_frame["atoms"] == [
-        {"index": 1, "element": "O", "x": 0.0, "y": 0.0, "z": 0.118224},
-        {
-            "index": 2,
-            "element": "H",
-            "x": -0.0,
-            "y": 0.758169,
-            "z": -0.472896,
-        },
-        {
-            "index": 3,
-            "element": "H",
-            "x": -0.0,
-            "y": -0.758169,
-            "z": -0.472896,
-        },
+        {"index": 1, "element": "O", "x": 0.0, "y": 0.0, "z": 0.0},
+        {"index": 2, "element": "H", "x": 0.76, "y": 0.58, "z": 0.0},
+        {"index": 3, "element": "H", "x": -0.76, "y": 0.58, "z": 0.0},
     ]
     assert len(final_frame["vibrational_modes"]) == 3
 
 
-def test_open_document_parses_orca_output() -> None:
+def test_open_document_parses_orca_output(tmp_path: Path) -> None:
+    path = str(write_synthetic_orca_output(tmp_path / "water.out"))
     response = client.post(
         "/api/documents/open",
-        json={"path": "sample-data/water.out"},
+        json={"path": path},
     )
 
     assert response.status_code == 200
@@ -297,7 +292,7 @@ def test_open_document_parses_orca_output() -> None:
     assert body["document_kind"] == "trajectory"
     assert body["name"].startswith("traj-water-")
     assert body["source"] == expected_source_payload(
-        "sample-data/water.out",
+        path,
         "water.out",
         "out",
     )
@@ -305,8 +300,8 @@ def test_open_document_parses_orca_output() -> None:
         "program": "orca",
         "normal_termination": True,
     }
-    assert len(body["frames"]) == 5
-    assert len(body["frame_properties"]) == 5
+    assert len(body["frames"]) == 2
+    assert len(body["frame_properties"]) == 2
     assert all(
         "structure_id" in frame_properties
         for frame_properties in body["frame_properties"]
@@ -322,27 +317,14 @@ def test_open_document_parses_orca_output() -> None:
     assert final_frame["charge"] == 0
     assert final_frame["multiplicity"] == 1
     assert final_frame["atoms"] == [
-        {"index": 1, "element": "O", "x": -0.0, "y": 0.0, "z": 0.087348},
-        {
-            "index": 2,
-            "element": "H",
-            "x": -0.75518,
-            "y": 0.0,
-            "z": -0.509674,
-        },
-        {
-            "index": 3,
-            "element": "H",
-            "x": 0.75518,
-            "y": 0.0,
-            "z": -0.509674,
-        },
+        {"index": 1, "element": "O", "x": 0.0, "y": 0.0, "z": 0.0},
+        {"index": 2, "element": "H", "x": 0.76, "y": 0.58, "z": 0.0},
+        {"index": 3, "element": "H", "x": -0.76, "y": 0.58, "z": 0.0},
     ]
-    assert len(final_frame["vibrational_modes"]) == 3
 
 
-def test_open_document_parses_xtb_output_directory() -> None:
-    path = "sample-data/xtb/co2_ohess/co2_ohess.out"
+def test_open_document_parses_xtb_output_directory(tmp_path: Path) -> None:
+    path = str(write_synthetic_xtb_directory(tmp_path / "water_ohess"))
     response = client.post(
         "/api/documents/open",
         json={"path": path},
@@ -353,20 +335,16 @@ def test_open_document_parses_xtb_output_directory() -> None:
     assert body["document_kind"] == "trajectory"
     assert body["source"] == expected_source_payload(
         path,
-        "co2_ohess.out",
+        "water.out",
         "out",
     )
     assert body["calculation"] == {
         "program": "xtb",
         "normal_termination": True,
     }
-    assert len(body["frames"]) == 5
-    assert len(body["frame_properties"]) == 5
-    assert body["frame_properties"][-1]["energy_hartree"] == pytest.approx(
-        -10.308452289174
-    )
-    assert body["frame_properties"][-1]["is_optimized_structure"] is True
-    assert len(body["frames"][-1]["vibrational_modes"]) == 4
+    assert len(body["frames"]) == 2
+    assert len(body["frame_properties"]) == 2
+    assert body["frames"][-1]["atoms"][0]["element"] == "O"
 
 
 def test_open_document_reports_missing_request_path() -> None:

@@ -1,3 +1,17 @@
+export function downloadDataUrl(filename: string, dataUrl: string): void {
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = dataUrl;
+  link.rel = 'noopener';
+
+  try {
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+  }
+}
+
 export function downloadTextFile(
   filename: string,
   content: string,

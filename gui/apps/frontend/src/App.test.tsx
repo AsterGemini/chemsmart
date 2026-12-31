@@ -22,37 +22,49 @@ import { App } from './App';
 const WORKBENCH_LAYOUT_PREFERENCES_STORAGE_KEY =
   'chemsmart-gui.workbench.layout.v1';
 
-vi.mock('./viewer/MolecularViewer', () => ({
-  MolecularViewer: ({
-    autoFrameKey,
-    document,
-    isVibrationalModeAnimationPlaying,
-    selectedVibrationalMode,
-    showVibrationalModeDisplacementVectors,
-  }: {
-    autoFrameKey: string | null;
-    document: MoleculeDocument | null;
-    isVibrationalModeAnimationPlaying: boolean;
-    selectedVibrationalMode: VibrationalMode | null;
-    showVibrationalModeDisplacementVectors: boolean;
-  }) => (
-    <>
-      <output data-testid="viewer-auto-frame-key">
-        {JSON.stringify(autoFrameKey)}
-      </output>
-      <output data-testid="viewer-document">{JSON.stringify(document)}</output>
-      <output data-testid="viewer-animation">
-        {JSON.stringify(isVibrationalModeAnimationPlaying)}
-      </output>
-      <output data-testid="viewer-mode">
-        {JSON.stringify(selectedVibrationalMode)}
-      </output>
-      <output data-testid="viewer-mode-vectors">
-        {JSON.stringify(showVibrationalModeDisplacementVectors)}
-      </output>
-    </>
-  ),
-}));
+vi.mock('./viewer/MolecularViewer', async () => {
+  const { forwardRef, useImperativeHandle } = await import('react');
+  return {
+    MolecularViewer: forwardRef(function MolecularViewer(
+      {
+        autoFrameKey,
+        document,
+        isVibrationalModeAnimationPlaying,
+        selectedVibrationalMode,
+        showVibrationalModeDisplacementVectors,
+      }: {
+        autoFrameKey: string | null;
+        document: MoleculeDocument | null;
+        isVibrationalModeAnimationPlaying: boolean;
+        selectedVibrationalMode: VibrationalMode | null;
+        showVibrationalModeDisplacementVectors: boolean;
+      },
+      ref,
+    ) {
+      useImperativeHandle(ref, () => ({
+        exportFigurePng: () =>
+          document ? 'data:image/png;base64,synthetic' : null,
+      }));
+      return (
+        <>
+          <output data-testid="viewer-auto-frame-key">
+            {JSON.stringify(autoFrameKey)}
+          </output>
+          <output data-testid="viewer-document">{JSON.stringify(document)}</output>
+          <output data-testid="viewer-animation">
+            {JSON.stringify(isVibrationalModeAnimationPlaying)}
+          </output>
+          <output data-testid="viewer-mode">
+            {JSON.stringify(selectedVibrationalMode)}
+          </output>
+          <output data-testid="viewer-mode-vectors">
+            {JSON.stringify(showVibrationalModeDisplacementVectors)}
+          </output>
+        </>
+      );
+    }),
+  };
+});
 
 const WATER_DOCUMENT = {
   id: '102b86d024728b9b902fb38c1b108f09e06311db6154a021419913cc2be81082',
@@ -964,7 +976,7 @@ describe('App', () => {
       within(taskPanel).getByRole('button', {
         name: /Configure Task/,
       }),
-    ).toBeDisabled();
+    ).toBeEnabled();
 
     fireEvent.click(
       within(taskPanel).getByRole('button', {

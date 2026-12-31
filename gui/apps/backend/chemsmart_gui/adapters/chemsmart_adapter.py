@@ -3,6 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ase.io.formats import UnknownFileTypeError
+from chemsmart.analysis.thermochemistry import Thermochemistry
+from chemsmart.database.database import Database
 from chemsmart.database.utils import compute_trajectory_id
 from chemsmart.io.gaussian.input import Gaussian16Input
 from chemsmart.io.gaussian.output import Gaussian16Output
@@ -17,6 +19,7 @@ from chemsmart.jobs.orca.job import ORCAJob
 from chemsmart.jobs.orca.settings import ORCAJobSettings
 from chemsmart.jobs.orca.writer import ORCAInputWriter
 from chemsmart.utils.io import get_program_type_from_file
+from chemsmart.utils.iterate import generate_template
 
 from chemsmart_gui.domain.document import (
     CalculationMetadata,
@@ -618,3 +621,280 @@ class ChemsmartAdapter:
         if document.document_kind == "calculation_result":
             return document.molecules[-1]
         return document
+
+    def preview_job_input(
+        self,
+        document: MoleculeDocument,
+        program: str,
+        method: str,
+        basis: str,
+        jobtype: str,
+        freq: bool,
+        title: str,
+    ) -> tuple[str, str, str]:
+        """Write a Gaussian or ORCA input preview without submitting a job."""
+        molecule = self.to_molecule(document)
+        charge = 0 if document.charge is None else document.charge
+        multiplicity = 1 if document.multiplicity is None else document.multiplicity
+        molecule.charge = charge
+        molecule.multiplicity = multiplicity
+        label = _safe_filename_stem(
+            Path(document.source.filename).stem
+            if document.source
+            else document.name
+        )
+
+        if program == "gaussian":
+            settings = GaussianJobSettings(
+                functional=method,
+                basis=basis,
+                charge=charge,
+                multiplicity=multiplicity,
+                jobtype=jobtype,
+                freq=freq,
+                title=title,
+            )
+            job = GaussianJob(
+                molecule=molecule,
+                settings=settings,
+                label=label,
+                jobrunner=_PreviewJobRunner(),
+            )
+            filetype = "com"
+            writer = GaussianInputWriter(job=job)
+        elif program == "orca":
+            settings = ORCAJobSettings(
+                functional=method,
+                basis=basis,
+                charge=charge,
+                multiplicity=multiplicity,
+                jobtype=jobtype,
+                freq=freq,
+                title=title,
+            )
+            job = ORCAJob(
+                molecule=molecule,
+                settings=settings,
+                label=label,
+                jobrunner=_PreviewJobRunner(),
+            )
+            filetype = "inp"
+            writer = ORCAInputWriter(job=job)
+        else:
+            raise ValueError(f"Job preview program '{program}' is not supported.")
+
+        filename = f"{label}.{filetype}"
+        with TemporaryDirectory() as temporary_directory:
+            writer.write(target_directory=temporary_directory)
+            preview_path = Path(temporary_directory) / filename
+            if not preview_path.exists():
+                written = list(Path(temporary_directory).glob(f"*.{filetype}"))
+                if not written:
+                    raise ValueError("CHEMSMART did not write a job input preview.")
+                preview_path = written[0]
+                filename = preview_path.name
+            content = preview_path.read_text(encoding="utf-8")
+
+        return filename, filetype, content
+
+    def preview_thermochemistry(
+        self,
+        document: MoleculeDocument,
+        temperature_k: float,
+        frequencies_cm_minus_1: list[float],
+        electronic_energy_hartree: float,
+    ) -> dict[str, float | None | list[float]]:
+        """Run CHEMSMART thermochemistry on a synthetic frequency fixture."""
+        with TemporaryDirectory() as temporary_directory:
+            fixture_path = Path(temporary_directory) / "synthetic-frequency.log"
+            fixture_path.write_text(
+                _synthetic_gaussian_frequency_log(
+                    document,
+                    frequencies_cm_minus_1,
+                    electronic_energy_hartree,
+                ),
+                encoding="utf-8",
+            )
+            analysis = Thermochemistry(
+                filename=str(fixture_path),
+                temperature=temperature_k,
+                check_imaginary_frequencies=False,
+            )
+            return {
+                "temperature_k": temperature_k,
+                "electronic_energy_hartree": electronic_energy_hartree,
+                "zero_point_energy_j_per_mol": _optional_analysis_float(
+                    analysis,
+                    "zero_point_energy",
+                ),
+                "enthalpy_j_per_mol": _optional_analysis_float(
+                    analysis,
+                    "enthalpy",
+                ),
+                "gibbs_free_energy_j_per_mol": _optional_analysis_float(
+                    analysis,
+                    "gibbs_free_energy",
+                ),
+                "frequencies_cm_minus_1": list(frequencies_cm_minus_1),
+            }
+
+    def preview_database(
+        self,
+        document: MoleculeDocument,
+    ) -> list[dict[str, str | None]]:
+        """Create a synthetic CHEMSMART database record and read it back."""
+        molecule = self.to_molecule(document)
+        with TemporaryDirectory() as temporary_directory:
+            database = Database(str(Path(temporary_directory) / "synthetic.db"))
+            database.create()
+            record_id = "synthetic-gui-preview"
+            database.insert_record(
+                {
+                    "record_id": record_id,
+                    "meta": {
+                        "method": "synthetic",
+                        "basis": "none",
+                        "jobtype": "preview",
+                    },
+                    "results": {},
+                    "molecules": [
+                        {
+                            "index": 1,
+                            "molecule_id": document.id,
+                            "molecule_label": document.name,
+                            "empirical_formula": molecule.get_chemical_formula(
+                                empirical=True,
+                            ),
+                            "chemical_formula": molecule.get_chemical_formula(
+                                empirical=False,
+                            ),
+                            "number_of_atoms": len(document.atoms),
+                            "mass": molecule.mass
+                            if hasattr(molecule, "mass")
+                            else None,
+                            "elements": [atom.element for atom in document.atoms],
+                            "structure_id": document.id,
+                            "charge": 0
+                            if document.charge is None
+                            else document.charge,
+                            "multiplicity": 1
+                            if document.multiplicity is None
+                            else document.multiplicity,
+                            "structure_label": document.name,
+                            "chemical_symbols": [
+                                atom.element for atom in document.atoms
+                            ],
+                            "positions": [
+                                [atom.x, atom.y, atom.z] for atom in document.atoms
+                            ],
+                        }
+                    ],
+                    "provenance": {
+                        "program": "synthetic",
+                        "parser": "gui-preview",
+                        "normal_termination": True,
+                    },
+                }
+            )
+            records = []
+            for record in database.get_all_records():
+                meta = record.get("meta") or {}
+                provenance = record.get("provenance") or {}
+                records.append(
+                    {
+                        "record_id": str(record.get("record_id")),
+                        "program": provenance.get("program"),
+                        "method": meta.get("method"),
+                        "basis": meta.get("basis"),
+                        "jobtype": meta.get("jobtype"),
+                    }
+                )
+            return records
+
+    def preview_iterator_template(self) -> tuple[str, str]:
+        """Generate the CHEMSMART iterator template without running jobs."""
+        with TemporaryDirectory() as temporary_directory:
+            template_path = generate_template(
+                output_path=str(
+                    Path(temporary_directory) / "iterate_template.toml"
+                ),
+                overwrite=True,
+            )
+            return Path(template_path).name, Path(template_path).read_text(
+                encoding="utf-8"
+            )
+
+
+def _optional_analysis_float(analysis: object, attribute: str) -> float | None:
+    value = getattr(analysis, attribute, None)
+    return None if value is None else float(value)
+
+
+def _synthetic_gaussian_frequency_log(
+    document: MoleculeDocument,
+    frequencies_cm_minus_1: list[float],
+    electronic_energy_hartree: float,
+) -> str:
+    charge = 0 if document.charge is None else document.charge
+    multiplicity = 1 if document.multiplicity is None else document.multiplicity
+    coordinate_lines = []
+    orientation_lines = [
+        " Standard orientation:",
+        " ---------------------------------------------------------------------",
+        " Center     Atomic      Atomic             Coordinates (Angstroms)",
+        " Number     Number       Type             X           Y           Z",
+        " ---------------------------------------------------------------------",
+    ]
+    for atom in document.atoms:
+        coordinate_lines.append(
+            f" {atom.element:<2} {atom.x:22.5f} {atom.y:10.5f} {atom.z:10.5f}"
+        )
+        atomic_number = _atomic_number(atom.element)
+        orientation_lines.append(
+            f" {atom.index:6d} {atomic_number:10d}           0"
+            f" {atom.x:12.6f} {atom.y:12.6f} {atom.z:12.6f}"
+        )
+    orientation_lines.append(
+        " ---------------------------------------------------------------------"
+    )
+    frequency_values = " ".join(
+        f"{frequency:16.4f}" for frequency in frequencies_cm_minus_1
+    )
+    return "\n".join(
+        [
+            "Entering Gaussian System",
+            " Gaussian, Inc.",
+            " Synthetic CHEMSMART GUI thermochemistry fixture.",
+            " This file is generated for preview and is not a calculation output.",
+            " # opt freq b3lyp/6-31g",
+            "",
+            " Symbolic Z-matrix:",
+            f" Charge = {charge:2d} Multiplicity = {multiplicity}",
+            *coordinate_lines,
+            "",
+            *orientation_lines,
+            (
+                " SCF Done:  E(RB3LYP) =  "
+                f"{electronic_energy_hartree:.10f}     A.U. after    1 cycles"
+            ),
+            f" Frequencies -- {frequency_values}",
+            " Rotational symmetry number  1",
+            " Thermochemistry",
+            " Normal termination of Gaussian 16",
+            "",
+        ]
+    )
+
+
+def _atomic_number(element: str) -> int:
+    periodic_table = {
+        "H": 1,
+        "C": 6,
+        "N": 7,
+        "O": 8,
+        "F": 9,
+        "P": 15,
+        "S": 16,
+        "Cl": 17,
+    }
+    return periodic_table.get(element, 0)

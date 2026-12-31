@@ -322,3 +322,66 @@ export interface OpenDocumentRequest {
   path?: string;
   document_id?: string;
 }
+
+export type JobProgram = 'gaussian' | 'orca';
+export type JobType = 'sp' | 'opt' | 'ts';
+
+export interface JobPreviewRequest {
+  document: MoleculeDocument;
+  program: JobProgram;
+  method: string;
+  basis: string;
+  jobtype: JobType;
+  freq: boolean;
+  title: string;
+}
+
+export interface JobPreviewResponse {
+  program: JobProgram;
+  filename: string;
+  filetype: 'com' | 'inp';
+  content: string;
+  submitted: false;
+  submission_blocked_reason: string;
+}
+
+export interface ThermochemistryPreviewRequest {
+  document: MoleculeDocument;
+  temperature_k?: number;
+}
+
+export interface ThermochemistryPreviewResponse {
+  source: 'synthetic';
+  temperature_k: number;
+  electronic_energy_hartree: number;
+  zero_point_energy_j_per_mol: number | null;
+  enthalpy_j_per_mol: number | null;
+  gibbs_free_energy_j_per_mol: number | null;
+  frequencies_cm_minus_1: number[];
+  submitted: false;
+}
+
+export interface DatabasePreviewRequest {
+  document: MoleculeDocument;
+}
+
+export interface DatabaseRecordPreview {
+  record_id: string;
+  program: string | null;
+  method: string | null;
+  basis: string | null;
+  jobtype: string | null;
+}
+
+export interface DatabasePreviewResponse {
+  source: 'synthetic';
+  record_count: number;
+  records: DatabaseRecordPreview[];
+  submitted: false;
+}
+
+export interface IteratorPreviewResponse {
+  filename: string;
+  content: string;
+  submitted: false;
+}

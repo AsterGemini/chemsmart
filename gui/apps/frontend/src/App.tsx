@@ -23,11 +23,17 @@ import {
 } from './settings/SettingsDrawer';
 import { useDocumentStore } from './state/useDocumentStore';
 import { useViewerStore } from './state/useViewerStore';
-import { MolecularViewer } from './viewer/MolecularViewer';
+import { JobSetupPanel } from './jobs/JobSetupPanel';
+import { ModulePreviewPanel, type ModulePreviewKind } from './modules/ModulePreviewPanel';
+import {
+  MolecularViewer,
+  type MolecularViewerHandle,
+} from './viewer/MolecularViewer';
+import type { TaskCatalogActionId } from './tasks/TaskCatalogPanel';
 import { SelectedAtomPanel } from './viewer/SelectedAtomPanel';
 import { ViewerPlaybackControls } from './viewer/ViewerPlaybackControls';
 import { ViewerStatusBar } from './viewer/ViewerStatusBar';
-import { downloadTextFile } from './shared/download';
+import { downloadDataUrl, downloadTextFile } from './shared/download';
 import type {
   ModeDisplacementDirection,
   MoleculeDocument,
@@ -250,6 +256,15 @@ export function App(): JSX.Element {
     setActiveResultsDialog,
   ] = useState<ResultsDialogId | null>(null);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+  const molecularViewerRef = useRef<MolecularViewerHandle | null>(null);
+  const [jobSetupProgram, setJobSetupProgram] = useState<
+    'gaussian' | 'orca' | null
+  >(null);
+  const [modulePreviewKind, setModulePreviewKind] =
+    useState<ModulePreviewKind | null>(null);
+  const [figureExportError, setFigureExportError] = useState<string | null>(
+    null,
+  );
   const trajectoryDocument = isTrajectoryDocument(currentDocument)
     ? currentDocument
     : null;
@@ -616,7 +631,60 @@ export function App(): JSX.Element {
     setActiveResultsDialog(dialogId);
   };
 
+  const openTaskPreview = (actionId: TaskCatalogActionId): void => {
+    if (actionId === 'gaussian-calculation') {
+      setJobSetupProgram('gaussian');
+      return;
+    }
+    if (actionId === 'orca-calculation') {
+      setJobSetupProgram('orca');
+      return;
+    }
+    if (actionId === 'thermochemistry-analysis') {
+      setModulePreviewKind('thermochemistry');
+      return;
+    }
+    if (actionId === 'assemble-database') {
+      setModulePreviewKind('database');
+      return;
+    }
+    setModulePreviewKind('iterator');
+  };
+
+  const exportPublicationFigure = (): void => {
+    const dataUrl = molecularViewerRef.current?.exportFigurePng() ?? null;
+    if (!dataUrl) {
+      setFigureExportError('Open a molecule before exporting a figure.');
+      return;
+    }
+    setFigureExportError(null);
+    downloadDataUrl('chemsmart-figure.png', dataUrl);
+  };
+
   const applicationMenuItems: WorkbenchMenuItems = {
+    calculate: [
+      {
+        disabled: !activeEditableMoleculeDocument,
+        id: 'gaussian-calculation',
+        kind: 'action',
+        label: 'Gaussian Calculation...',
+        onSelect: () => setJobSetupProgram('gaussian'),
+      },
+      {
+        disabled: !activeEditableMoleculeDocument,
+        id: 'orca-calculation',
+        kind: 'action',
+        label: 'ORCA Calculation...',
+        onSelect: () => setJobSetupProgram('orca'),
+      },
+      {
+        disabled: !activeEditableMoleculeDocument,
+        id: 'thermochemistry-workflow',
+        kind: 'action',
+        label: 'Thermochemistry Workflow...',
+        onSelect: () => setModulePreviewKind('thermochemistry'),
+      },
+    ],
     edit: [
       {
         disabled: !canUndoMoleculeEdit,
@@ -781,7 +849,18 @@ export function App(): JSX.Element {
         >
           Redo Edit
         </button>
+        <button
+          className="workbench-button"
+          disabled={!activeMoleculeDocument}
+          onClick={exportPublicationFigure}
+          type="button"
+        >
+          Export Publication Figure
+        </button>
       </div>
+      {figureExportError ? (
+        <p className="workbench-error">{figureExportError}</p>
+      ) : null}
     </>
   );
   const activeResultsDialogCopy = activeResultsDialog
@@ -877,7 +956,7 @@ export function App(): JSX.Element {
         }}
         sidebarPanels={{
           explorer: explorerSidebarPanel,
-          tasks: <TaskCatalogPanel />,
+          tasks: <TaskCatalogPanel onConfigureTask={openTaskPreview} />,
           display: displaySidebarPanel,
         }}
         showBottomDock={false}
@@ -890,6 +969,7 @@ export function App(): JSX.Element {
                 isVibrationalModeAnimationPlaying={
                   isVibrationalModeAnimationPlaying
                 }
+                ref={molecularViewerRef}
                 selectedVibrationalMode={selectedVibrationalMode}
                 showVibrationalModeDisplacementVectors={
                   showVibrationalModeDisplacementVectors
@@ -938,6 +1018,36 @@ export function App(): JSX.Element {
           onReopenSource={openDocumentPath}
           onSourceWrite={markMoleculeDocumentSaved}
         />
+      </WorkbenchDialog>
+      <WorkbenchDialog
+        description="Prepare a CHEMSMART input preview. Job submission stays disabled in this test build."
+        isOpen={jobSetupProgram !== null}
+        onClose={() => setJobSetupProgram(null)}
+        title={
+          jobSetupProgram === 'orca'
+            ? 'ORCA Calculation'
+            : 'Gaussian Calculation'
+        }
+      >
+        {jobSetupProgram ? (
+          <JobSetupPanel
+            document={activeEditableMoleculeDocument}
+            program={jobSetupProgram}
+          />
+        ) : null}
+      </WorkbenchDialog>
+      <WorkbenchDialog
+        description="Run a CHEMSMART module preview with synthetic data only."
+        isOpen={modulePreviewKind !== null}
+        onClose={() => setModulePreviewKind(null)}
+        title="CHEMSMART Module Preview"
+      >
+        {modulePreviewKind ? (
+          <ModulePreviewPanel
+            document={activeEditableMoleculeDocument}
+            kind={modulePreviewKind}
+          />
+        ) : null}
       </WorkbenchDialog>
     </>
   );

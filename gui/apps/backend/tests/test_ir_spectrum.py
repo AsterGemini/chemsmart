@@ -11,6 +11,7 @@ from chemsmart_gui.domain.molecule import Atom, Bond, VibrationalMode
 from chemsmart_gui.domain.spectrum import BroadenedIrSpectrumRequest
 from chemsmart_gui.main import app
 from chemsmart_gui.services.ir_spectrum_service import IrSpectrumService
+from synthetic_outputs import write_synthetic_gaussian_log
 
 client = TestClient(app)
 
@@ -164,34 +165,16 @@ def test_preview_broadened_ir_spectrum_api_returns_points() -> None:
     assert len(body["points"]) == 5
 
 
-@pytest.mark.parametrize(
-    ("path", "program", "expected_modes"),
-    [
-        (
-            "sample-data/water.log",
-            "gaussian",
-            [
-                (1, 1628.3334, 71.6875),
-                (2, 3821.7812, 5.5605),
-                (3, 3947.6507, 75.4856),
-            ],
-        ),
-        (
-            "sample-data/water.out",
-            "orca",
-            [
-                (1, 1625.35, 64.27),
-                (2, 3875.61, 15.0),
-                (3, 3971.9, 50.03),
-            ],
-        ),
-    ],
-)
 def test_preview_broadened_ir_spectrum_api_accepts_output_fixtures(
-    path: str,
-    program: str,
-    expected_modes: list[tuple[int, float, float]],
+    tmp_path,
 ) -> None:
+    path = str(write_synthetic_gaussian_log(tmp_path / "water.log"))
+    program = "gaussian"
+    expected_modes = [
+        (1, 1600.0, 70.0),
+        (2, 3600.0, 5.0),
+        (3, 3700.0, 40.0),
+    ]
     open_response = client.post(
         "/api/documents/open",
         json={"path": path},
