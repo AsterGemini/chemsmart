@@ -43,6 +43,11 @@ def preview_job_command(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Unknown project name: {request.project}",
         )
+    if request.program == "gaussian" and request.action != "sub":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Gaussian jobs use sub only.",
+        )
 
     return JobCommandPreviewResponse(
         command=build_job_command(

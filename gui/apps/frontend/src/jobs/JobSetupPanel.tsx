@@ -19,9 +19,11 @@ export function JobSetupPanel({
   document,
   program,
 }: JobSetupPanelProps): JSX.Element {
-  const [action, setAction] = useState<JobAction>('run');
-  const [server, setServer] = useState('');
   const [selectedProgram, setSelectedProgram] = useState<JobProgram>(program);
+  const [action, setAction] = useState<JobAction>(
+    program === 'gaussian' ? 'sub' : 'run',
+  );
+  const [server, setServer] = useState('');
   const [project, setProject] = useState('');
   const [filename, setFilename] = useState(
     document?.source?.filename ?? 'molecule.xyz',
@@ -71,6 +73,15 @@ export function JobSetupPanel({
     );
   }, [projects]);
 
+  const availableActions: JobAction[] =
+    selectedProgram === 'gaussian' ? ['sub'] : ['run', 'sub'];
+
+  useEffect(() => {
+    if (selectedProgram === 'gaussian' && action !== 'sub') {
+      setAction('sub');
+    }
+  }, [action, selectedProgram]);
+
   const previewCommand = async (): Promise<void> => {
     setIsPreviewing(true);
     setError(null);
@@ -115,8 +126,11 @@ export function JobSetupPanel({
           }
           value={action}
         >
-          <option value="run">run</option>
-          <option value="sub">sub</option>
+          {availableActions.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
         </select>
       </label>
       <label className="workbench-field">

@@ -59,7 +59,7 @@ def test_command_preview_builds_cli_without_submission(
     response = client.post(
         "/api/jobs/command-preview",
         json={
-            "action": "run",
+            "action": "sub",
             "server": "local",
             "program": "gaussian",
             "project": "water",
@@ -74,8 +74,62 @@ def test_command_preview_builds_cli_without_submission(
     body = response.json()
     assert body["submitted"] is False
     assert body["command"] == (
-        "chemsmart run -s local gaussian -p water "
+        "chemsmart sub -s local gaussian -p water "
         "-f water.xyz -c 0 -m 1 opt"
+    )
+
+
+def test_gaussian_run_preview_is_rejected(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    write_yaml(tmp_path / ".chemsmart" / "server" / "local.yaml")
+    write_yaml(tmp_path / ".chemsmart" / "gaussian" / "water.yaml")
+
+    response = client.post(
+        "/api/jobs/command-preview",
+        json={
+            "action": "run",
+            "server": "local",
+            "program": "gaussian",
+            "project": "water",
+            "filename": "water.xyz",
+            "charge": 0,
+            "multiplicity": 1,
+            "jobtype": "opt",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Gaussian jobs use sub only."
+
+
+def test_orca_run_preview_remains_available(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    write_yaml(tmp_path / ".chemsmart" / "server" / "local.yaml")
+    write_yaml(tmp_path / ".chemsmart" / "orca" / "co2.yaml")
+
+    response = client.post(
+        "/api/jobs/command-preview",
+        json={
+            "action": "run",
+            "server": "local",
+            "program": "orca",
+            "project": "co2",
+            "filename": "co2.xyz",
+            "charge": 0,
+            "multiplicity": 1,
+            "jobtype": "opt",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["command"] == (
+        "chemsmart run -s local orca -p co2 -f co2.xyz -c 0 -m 1 opt"
     )
 
 
